@@ -83,6 +83,11 @@ if [ -f /etc/redhat-release ]; then
 
     # install packages
     sudo dnf install -y "${PACKAGES[@]}"
+
+    # 07-last-touches.sh needs chsh, which minimal images don't ship. It
+    # moved from util-linux-user into util-linux in Fedora 45, so ask dnf
+    # for the file rather than a package name.
+    sudo dnf install -y /usr/bin/chsh
 fi
 
 # if Gentoo
