@@ -43,6 +43,19 @@ if [ -n "${DISPLAY:-}" ] && command -v xset >/dev/null 2>&1; then
     xset r rate "$KEY_REPEAT_DELAY_MS" "$KEY_REPEAT_RATE" || true
 fi
 
+# --- Touchpad ----------------------------------------------------------
+
+# intent: two-finger-click
+# Instead of pressing the bottom-right corner (Settings > Mouse and
+# Touchpad). xfsettingsd keys this by device name, with spaces as underscores
+# and other punctuation dropped, and applies it to a running session itself.
+# The value is libinput's [button areas, clickfinger] pair.
+while read -r _ _ _ name; do
+    device="$(printf '%s' "${name// /_}" | LC_ALL=C tr -cd 'A-Za-z0-9_-')"
+    xfconf-query -c pointers -p "/$device/Properties/libinput_Click_Method_Enabled" \
+        -n -t int -s 0 -t int -s 1
+done < <(list_clickpads)
+
 # --- Screen locking & power --------------------------------------------
 
 # intent: no-screen-lock

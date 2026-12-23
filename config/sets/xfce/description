@@ -1,4 +1,5 @@
-XFCE: keyboard repeat rate 50/s + 250ms delay, screen locking and idle
+XFCE: keyboard repeat rate 50/s + 250ms delay, two-finger
+touchpad right click, screen locking and idle
 display dim/off disabled, device automounting disabled, editable path bar
 in Thunar and GTK file dialogs, dark theme, second panel removed and the
 primary panel moved to the bottom, plus Kitty installed and set as the
