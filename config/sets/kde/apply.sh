@@ -36,6 +36,23 @@ if [ -n "${DISPLAY:-}" ] && command -v xset >/dev/null 2>&1; then
     xset r rate "$KEY_REPEAT_DELAY_MS" "$KEY_REPEAT_RATE" || true
 fi
 
+# intent: two-finger-click
+# Instead of pressing the bottom-right corner (System Settings > Touchpad >
+# Right-click). KWin keys this by decimal vendor id, product id and name.
+# ClickMethod is libinput's enum: 1 = button areas, 2 = clickfinger.
+while read -r vendor product event name; do
+    "$kwriteconfig" --file kcminputrc --group Libinput --group "$((16#$vendor))" \
+        --group "$((16#$product))" --group "$name" --key ClickMethod 2
+
+    # KWin only reads that when the device appears, so also tell a running
+    # session directly. Fails harmlessly outside a Plasma Wayland session.
+    if command -v busctl >/dev/null 2>&1; then
+        busctl --user set-property org.kde.KWin \
+            "/org/kde/KWin/InputDevice/$event" org.kde.KWin.InputDevice \
+            clickMethodClickfinger b true >/dev/null 2>&1 || true
+    fi
+done < <(list_clickpads)
+
 # intent: no-screen-lock
 # System Settings > Screen Locking.
 "$kwriteconfig" --file kscreenlockerrc --group Daemon --key Autolock false

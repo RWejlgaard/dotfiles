@@ -35,6 +35,11 @@ gset() {
 gset org.gnome.desktop.peripherals.keyboard delay "$KEY_REPEAT_DELAY_MS"
 gset org.gnome.desktop.peripherals.keyboard repeat-interval "$(( 1000 / KEY_REPEAT_RATE ))"
 
+# intent: two-finger-click
+# Instead of pressing the bottom-right corner (Settings > Mouse & Touchpad >
+# Touchpad > Secondary Click).
+gset org.gnome.desktop.peripherals.touchpad click-method fingers
+
 # intent: no-screen-lock
 # Settings > Privacy & Security > Screen Lock.
 gset org.gnome.desktop.screensaver lock-enabled false

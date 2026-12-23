@@ -40,9 +40,34 @@ KEY_REPEAT_DELAY_MS=250  # milliseconds held before repeating starts
 # shellcheck disable=SC2034  # read by tests/check-desktop-intents.sh, which sources this
 DESKTOP_INTENTS=(
     "keyboard-repeat:Key repeat at ${KEY_REPEAT_RATE}/s after a ${KEY_REPEAT_DELAY_MS}ms delay"
+    "two-finger-click:Pressing the touchpad with two fingers anywhere right clicks"
     "no-screen-lock:Screen locking disabled entirely"
     "no-idle-display:Display never dims or blanks when idle, on AC or battery"
     "no-automount:Removable devices are not automounted"
     "editable-path-bar:File dialogs offer an editable path entry, not breadcrumbs"
     "dark-theme:A dark colour scheme"
 )
+
+# Print "<vendor> <product> <event node> <name>" for each clickpad (a touchpad
+# that is itself the button), ids in hex as the kernel reports them. KDE and
+# XFCE both store touchpad settings per device, so they need to find them.
+#
+# Clickpads are the devices with INPUT_PROP_BUTTONPAD (bit 2) set in their
+# PROP bitmap. Prints nothing where /proc/bus/input isn't available.
+list_clickpads() {
+    local line vendor="" product="" name="" event=""
+
+    [ -r /proc/bus/input/devices ] || return 0
+
+    while IFS= read -r line; do
+        if [[ $line =~ ^I:.*Vendor=([0-9a-f]+)\ Product=([0-9a-f]+) ]]; then
+            vendor="${BASH_REMATCH[1]}" product="${BASH_REMATCH[2]}" name="" event=""
+        elif [[ $line =~ ^N:\ Name=\"(.*)\"$ ]]; then
+            name="${BASH_REMATCH[1]}"
+        elif [[ $line =~ ^H:.*(event[0-9]+) ]]; then
+            event="${BASH_REMATCH[1]}"
+        elif [[ $line =~ ^B:\ PROP=(.*\ )?([0-9a-f]+)$ ]] && ((16#${BASH_REMATCH[2]} & 4)); then
+            printf '%s %s %s %s\n' "$vendor" "$product" "${event:--}" "$name"
+        fi
+    done </proc/bus/input/devices
+}
