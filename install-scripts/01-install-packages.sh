@@ -6,8 +6,15 @@ exclude() {
     PACKAGES=( $(printf '%s\n' "${PACKAGES[@]}" | grep -vxE "$(IFS='|'; echo "$*")") )
 }
 
+# swap a package name, matching the whole name so that replacing "git"
+# leaves "lazygit" alone
 replace() {
-    PACKAGES=("${PACKAGES[@]/$1/$2}")
+    local i
+    for i in "${!PACKAGES[@]}"; do
+        if [ "${PACKAGES[$i]}" == "$1" ]; then
+            PACKAGES[i]="$2"
+        fi
+    done
 }
 
 PACKAGES=(
@@ -93,5 +100,8 @@ fi
 # if Gentoo
 if [ -f /etc/gentoo-release ]; then
     replace git dev-vcs/git
+    # not in the main Gentoo repo
+    exclude lazygit
+
     sudo emerge "${PACKAGES[@]}"
 fi

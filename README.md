@@ -65,9 +65,10 @@ config/
       gitignore                    # Linked to ~/.config/git/ignore
       identity                     # Copied to ~/.config/git/identity, per-machine
       apply.sh
-    gentoo/                        # The gentoo-kernel-upgrade helper
+    gentoo/                        # Kernel hook that updates the EFI partition
       description
       manifest
+      95-efi-copy.install          # Copied to /etc/kernel/install.d/
       os                           # "Linux" — hidden from `make picky` elsewhere
       apply.sh
     gnome/                         # GNOME settings (`gsettings`)
@@ -100,7 +101,6 @@ config/
 install-scripts/            # Numbered setup scripts run by the Makefile
   lib/sets.sh                # Shared helpers for discovering/enabling sets
   pick-sets.sh               # the dialog checklist; takes set names to skip it
-scripts/                    # Misc helper scripts (e.g. Gentoo kernel upgrade)
 tests/                      # Dockerfiles used by CI to test installs per distro
   check-desktop-intents.sh   # Fails CI if a desktop set falls behind the others
 ```
@@ -122,6 +122,14 @@ Config files are grouped into **sets** under `config/sets/<name>/`:
   `~/.config/git/config` symlink. lazygit (installed unconditionally by
   `basic`) gets pointed at Delta too, via a `~/.config/lazygit/config.yml`
   deployed the same copy-once way as the identity file
+- **`gentoo`** — installs a `kernel-install` hook
+  (`/etc/kernel/install.d/95-efi-copy.install`) that copies every newly
+  installed kernel and initramfs to `/boot/efi` as `vmlinuz.efi` and
+  `initramfs.img`, keeping the last kernel that really booted as
+  `vmlinuz-old.efi` and `initramfs-old.img`. It needs
+  `sys-kernel/installkernel` built with `USE="systemd dracut"`, the EFI
+  partition mounted at `/boot/efi`, and firmware boot entries pointing at
+  those files, none of which the set configures for you
 - **`kde`** — sets the KDE Plasma keyboard repeat rate to 50/s with a 250ms
   delay, and makes pressing the touchpad with two fingers anywhere a right
   click (via `kwriteconfig5`/`6` on `kcminputrc`)
@@ -332,7 +340,7 @@ Installs essential packages based on your OS:
 - **Alpine**: Uses apk
 - **Fedora/RHEL/CentOS**: Uses dnf (skips curl and lazygit)
 - **FreeBSD**: Uses pkg
-- **Gentoo**: Uses emerge (`git` → `dev-vcs/git`)
+- **Gentoo**: Uses emerge (`git` → `dev-vcs/git`, skips lazygit)
 
 ### 2. File Deployment (`02-move-files.sh`)
 Deploys each enabled config set (`basic` by default, or whatever was chosen

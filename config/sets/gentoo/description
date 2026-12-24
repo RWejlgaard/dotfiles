@@ -1,4 +1,3 @@
-Gentoo: the gentoo-kernel-upgrade helper installed to /usr/bin — a guided,
-confirm-every-step walkthrough of a gentoo-kernel-bin upgrade (emerge, eselect
-kernel, back up the EFI boot files, regenerate the initramfs, copy the new
-image across) plus cleanup of superseded kernels in /boot
+Gentoo: a kernel-install hook that copies each newly installed kernel and
+initramfs to the EFI partition, keeping the last kernel that really booted as
+a fallback
