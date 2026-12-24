@@ -37,7 +37,7 @@ alias kp="kubectl get pods -A"
 alias kc="kubectx"
 
 # Gentoo
-alias gentoo-check-update="sudo emerge --sync; and sudo emerge -avuDNp @world | genlop -p"
+alias gentoo-check-update="sudo emerge --sync; and sudo emerge -avuDNp @world | sudo genlop -p"
 alias gentoo-upgrade="sudo emerge -avuDN @world"
 
 function gentoo-package-use

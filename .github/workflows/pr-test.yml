@@ -14,7 +14,7 @@ jobs:
 
       - name: ShellCheck
         run: |
-          shellcheck -x install-scripts/*.sh install-scripts/lib/*.sh config/desktop-common.sh config/sets/*/apply.sh config/sets/basic/tmux/scripts/*.sh scripts/* tests/*.sh
+          shellcheck -x install-scripts/*.sh install-scripts/lib/*.sh config/desktop-common.sh config/sets/*/apply.sh config/sets/gentoo/*.install config/sets/basic/tmux/scripts/*.sh tests/*.sh
 
       # The gnome/kde/xfce sets apply the same decisions through three
       # unrelated backends, so nothing else would notice one falling behind.

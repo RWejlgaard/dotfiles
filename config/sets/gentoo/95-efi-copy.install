@@ -1,0 +1,70 @@
+#!/bin/bash
+# Copy each newly installed kernel and initramfs to the EFI partition, where
+# the "gentoo" firmware boot entry expects them. The last kernel that really
+# booted is kept as *-old for the "gentoo (fallback)" entry.
+set -euo pipefail
+
+COMMAND=$1
+VERSION=$2
+IMAGE=${4:-}
+ESP=${EFI_COPY_ESP:-/boot/efi}	# overridable for testing
+RUNNING=${EFI_COPY_RUNNING:-$(uname -r)}
+
+err() { echo "95-efi-copy: $*" >&2; }
+
+# Version string embedded in an x86 kernel image (empty if unreadable)
+image_version() {
+	[[ -f $1 ]] || return 0
+	local off
+	off=$(od -An -tu2 -j526 -N2 "$1" | tr -d ' ')
+	dd if="$1" bs=1 skip=$((off + 512)) count=128 2>/dev/null | tr '\0' ' ' | cut -d' ' -f1
+}
+
+# put_pair KERNEL INITRAMFS SUFFIX: copy and verify both files under temporary
+# names, and only then rename them, so a full disk or failed copy can never leave
+# a truncated file or a kernel paired with the wrong initramfs.
+put_pair() {
+	local k=$ESP/vmlinuz$3.efi i=$ESP/initramfs$3.img
+	cp -- "$1" "$k.new"
+	cp -- "$2" "$i.new"
+	sync -- "$k.new" "$i.new"
+	cmp -- "$1" "$k.new"
+	cmp -- "$2" "$i.new"
+	mv -f -- "$i.new" "$i"
+	mv -f -- "$k.new" "$k"
+}
+
+if [[ -z ${EFI_COPY_ESP:-} ]] && ! mountpoint -q "$ESP"; then
+	err "$ESP is not mounted; boot files were NOT updated."
+	exit 1
+fi
+
+case $COMMAND in
+add)
+	initrd=${KERNEL_INSTALL_STAGING_AREA:?}/initrd
+	if [[ ! -s $IMAGE || ! -s $initrd ]]; then
+		err "kernel or initramfs missing for $VERSION; boot files were NOT updated."
+		exit 1
+	fi
+	trap 'rm -f -- "$ESP"/{vmlinuz.efi,initramfs.img,vmlinuz-old.efi,initramfs-old.img}.new' EXIT
+
+	# Only a kernel we are running right now is known to boot. Never replace
+	# such a fallback with one that has not been tried yet.
+	if [[ $(image_version "$ESP/vmlinuz.efi") == "$RUNNING" &&
+		$(image_version "$ESP/vmlinuz-old.efi") != "$RUNNING" ]]; then
+		put_pair "$ESP/vmlinuz.efi" "$ESP/initramfs.img" -old
+		echo "95-efi-copy: kept $RUNNING as the fallback"
+	fi
+
+	put_pair "$IMAGE" "$initrd" ""
+	sync -f "$ESP"
+	echo "95-efi-copy: $VERSION will be used at next boot"
+	;;
+remove)
+	for f in vmlinuz.efi vmlinuz-old.efi; do
+		if [[ $(image_version "$ESP/$f") == "$VERSION" ]]; then
+			err "WARNING: $ESP/$f is still $VERSION, whose modules are being removed."
+		fi
+	done
+	;;
+esac

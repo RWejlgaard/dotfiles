@@ -19,9 +19,6 @@ fi
 # create local bin directory
 mkdir -p ~/bin
 
-# (The Gentoo kernel-upgrade helper used to be installed here, unconditionally
-# on every Gentoo box. It's an opt-in config set now — config/sets/gentoo/.)
-
 # Arch specific: keep the local package database fresh via an hourly cron job
 if [ -f /etc/arch-release ]; then
     user="$(id -un)"
