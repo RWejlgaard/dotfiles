@@ -1,0 +1,14 @@
+[Unit]
+Description=Sync the Gentoo repositories
+Wants=network-online.target
+After=network-online.target
+# Keep retrying (see Restart=) for as long as it takes
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# Changing the tree under a running emerge can break it, so fail and retry later
+ExecStartPre=/bin/sh -c '! pgrep -x emerge'
+ExecStart=/usr/bin/emerge --sync --quiet
+Restart=on-failure
+RestartSec=30min
