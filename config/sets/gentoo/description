@@ -1,3 +1,1 @@
-Gentoo: a kernel-install hook that copies each newly installed kernel and
-initramfs to the EFI partition, keeping the last kernel that really booted as
-a fallback
+Gentoo: upgrade helpers (gentoo-*), daily sync, and an EFI kernel copy hook
