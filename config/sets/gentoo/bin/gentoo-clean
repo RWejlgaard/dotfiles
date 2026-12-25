@@ -1,0 +1,66 @@
+#!/bin/bash
+set -euo pipefail
+
+# emerge --depclean, but refuse if it would remove a kernel that is running or
+# that a boot entry on the EFI partition still needs. Extra arguments go to
+# emerge, e.g. gentoo-clean --exclude sys-kernel/gentoo-kernel
+
+# shellcheck source=config/sets/gentoo/lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+# Installed sys-kernel packages owning the modules or sources of kernel $1
+owners() {
+    local contents pkg
+    for contents in /var/db/pkg/sys-kernel/*/CONTENTS; do
+        [[ -f $contents ]] || continue
+        if awk -v v="$1" '
+            $2 == "/lib/modules/" v || $2 == "/usr/lib/modules/" v ||
+            $2 == "/usr/src/linux-" v { found = 1; exit }
+            END { exit !found }' "$contents"; then
+            pkg=${contents%/CONTENTS}
+            echo "${pkg#/var/db/pkg/}"
+        fi
+    done
+}
+
+esp_mounted || die "$ESP is not mounted, so I can't tell which kernels the boot entries need."
+
+declare -A needed=(["$RUNNING"]="running now")
+for f in vmlinuz.efi vmlinuz-old.efi; do
+    sudo test -e "$ESP/$f" || continue
+    version=$(image_version "$ESP/$f")
+    [[ -n $version ]] || die "can't read the kernel version of $ESP/$f."
+    needed[$version]="${needed[$version]:+${needed[$version]}, }$f"
+done
+
+echo "Checking what depclean would remove..."
+# --quiet=n and --color=n in case EMERGE_DEFAULT_OPTS says otherwise
+if ! plan=$(sudo emerge --pretend --depclean --quiet=n --color=n "$@" 2>&1); then
+    printf '%s\n' "$plan" >&2
+    die "emerge --depclean --pretend failed."
+fi
+
+if grep -q 'No packages selected for removal' <<<"$plan"; then
+    echo "Nothing to remove."
+    exit 0
+fi
+# Refuse rather than guess if portage ever words this differently
+selected=$(sed -n 's/^All selected packages: //p' <<<"$plan")
+[[ -n $selected ]] || die "couldn't find the package list in emerge's output."
+
+blocked=0
+for version in "${!needed[@]}"; do
+    while IFS= read -r pkg; do
+        if [[ -n $pkg && " $selected " == *" =$pkg "* ]]; then
+            echo "Refusing: $pkg is still needed (${needed[$version]})." >&2
+            blocked=1
+        fi
+    done < <(owners "$version")
+done
+if ((blocked)); then
+    echo "Boot the new kernel and let the next upgrade replace the fallback, or keep" >&2
+    echo "the kernel and clean the rest with --exclude <package>." >&2
+    exit 1
+fi
+
+sudo emerge --ask --depclean "$@"
