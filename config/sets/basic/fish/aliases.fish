@@ -36,14 +36,6 @@ alias k="kubectl"
 alias kp="kubectl get pods -A"
 alias kc="kubectx"
 
-# Gentoo
-alias gentoo-check-update="sudo emerge --sync; and sudo emerge -avuDNp @world | genlop -p"
-alias gentoo-upgrade="sudo emerge -avuDN @world"
-
-function gentoo-package-use
-    sudo vim /etc/portage/package.use/$argv
-end
-
 # Volume control (pipewire)
 function vol
     wpctl set-volume @DEFAULT_SINK@ $argv% > /dev/null 2>&1
