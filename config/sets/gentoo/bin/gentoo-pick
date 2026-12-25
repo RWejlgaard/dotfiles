@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+
+# Fuzzy-find a package, with its USE flags in the preview, and install it.
+# Tab marks several, Enter installs. An argument is used as the initial query.
+
+# Shortest package names first, which fzf uses to break ties: that way "tmux"
+# finds app-misc/tmux before everything that merely mentions it.
+picked=$(qsearch --all --nocolor |
+    awk '{ split($1, name, "/"); print length(name[2]) "\t" $0 }' | sort -n | cut -f2- |
+    fzf --multi --delimiter=': ' --scheme=path --tiebreak=index --query="$*" \
+        --preview='equery --no-color uses {1}' --preview-window='down,50%,wrap' |
+    cut -d: -f1) || exit 0 # cancelled
+[[ -n $picked ]] || exit 0
+
+mapfile -t packages <<<"$picked"
+sudo emerge --ask --verbose "${packages[@]}"
