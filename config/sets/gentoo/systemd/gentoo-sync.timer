@@ -1,0 +1,11 @@
+[Unit]
+Description=Sync the Gentoo repositories daily
+
+# Gentoo asks people not to sync more than once a day
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

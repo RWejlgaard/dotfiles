@@ -1,3 +1,4 @@
 # See config/sets/basic/manifest for the full manifest format reference.
 
-run  apply.sh
+link-glob  bin/*     ~/.local/bin/
+run        apply.sh

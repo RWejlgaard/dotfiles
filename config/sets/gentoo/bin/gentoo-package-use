@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+
+# Edit a file under /etc/portage/package.use. sudoedit runs $EDITOR as you, so
+# it uses your own nvim config and doesn't need vim to be installed.
+
+if [[ $# -ne 1 ]]; then
+    echo "usage: ${0##*/} <file>" >&2
+    ls /etc/portage/package.use >&2
+    exit 1
+fi
+
+exec sudoedit "/etc/portage/package.use/$1"

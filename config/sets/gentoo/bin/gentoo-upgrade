@@ -1,0 +1,46 @@
+#!/bin/bash
+set -euo pipefail
+
+# Upgrade @world, after checking the things that tend to ruin it halfway.
+# Extra arguments go to emerge.
+
+# shellcheck source=config/sets/gentoo/lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+problems=()
+
+# need_space PATH MIB
+need_space() {
+    local free
+    free=$(df --output=avail -BM "$1" | tail -n1 | tr -dc 0-9)
+    if ((free < $2)); then
+        problems+=("only $free MiB free on $1 (want $2)")
+    fi
+}
+
+if esp_mounted; then
+    need_space "$ESP" 128 # one kernel and initramfs, written before replacing
+else
+    problems+=("$ESP is not mounted, so a new kernel would not become bootable")
+fi
+need_space / 5120
+need_space "$(portageq envvar PORTAGE_TMPDIR)" 10240
+
+# Also succeeds on machines without a battery
+if command -v systemd-ac-power >/dev/null && ! systemd-ac-power; then
+    problems+=("running on battery")
+fi
+
+news=$(eselect news count new)
+if ((news > 0)); then
+    problems+=("$news unread news item(s), see: eselect news read")
+fi
+
+if ((${#problems[@]})); then
+    printf 'Warning: %s\n' "${problems[@]}" >&2
+    confirm "Upgrade anyway?" || exit 1
+fi
+
+emerge_awake -avuDN @world "$@"
+
+echo "Run gentoo-post to finish up."

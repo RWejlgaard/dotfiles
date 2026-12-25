@@ -65,9 +65,12 @@ config/
       gitignore                    # Linked to ~/.config/git/ignore
       identity                     # Copied to ~/.config/git/identity, per-machine
       apply.sh
-    gentoo/                        # Kernel hook that updates the EFI partition
+    gentoo/                        # Upgrade helpers, daily sync, EFI kernel hook
       description
       manifest
+      bin/gentoo-*                 # Linked to ~/.local/bin/
+      lib/common.sh                # Shared by the commands above
+      systemd/gentoo-sync.*        # Daily sync, copied to /etc/systemd/system/
       95-efi-copy.install          # Copied to /etc/kernel/install.d/
       os                           # "Linux" — hidden from `make picky` elsewhere
       apply.sh
@@ -129,7 +132,21 @@ Config files are grouped into **sets** under `config/sets/<name>/`:
   `vmlinuz-old.efi` and `initramfs-old.img`. It needs
   `sys-kernel/installkernel` built with `USE="systemd dracut"`, the EFI
   partition mounted at `/boot/efi`, and firmware boot entries pointing at
-  those files, none of which the set configures for you
+  those files, none of which the set configures for you.
+
+  It also enables `gentoo-sync.timer`, which runs `emerge --sync` once a day
+  (and waits if an emerge is running), installs `fzf`, `portage-utils`,
+  `gentoolkit` and `genlop` if they're missing, and links these commands to
+  `~/.local/bin`:
+
+  | Command | What it does |
+  | --- | --- |
+  | `gentoo-check-update` | Pending `@world` updates and how long they'll take |
+  | `gentoo-upgrade` | Checks `/boot/efi`, disk space, AC power and unread news, then upgrades `@world` without letting the laptop sleep |
+  | `gentoo-post` | `dispatch-conf`, `@preserved-rebuild`, `glsa-check`, and whether to reboot |
+  | `gentoo-clean` | `emerge --depclean`, but refuses to remove the running kernel or one a boot entry needs |
+  | `gentoo-pick [query]` | Fuzzy package picker with a USE flag preview, Enter installs |
+  | `gentoo-package-use <file>` | Edits a `package.use` file with `sudoedit` |
 - **`kde`** — sets the KDE Plasma keyboard repeat rate to 50/s with a 250ms
   delay, and makes pressing the touchpad with two fingers anywhere a right
   click (via `kwriteconfig5`/`6` on `kcminputrc`)
@@ -292,7 +309,7 @@ The `basic` set is deployed by default; see [Config Sets & `make picky`](#config
   - OS-specific package manager aliases (`get`, `search`)
   - Tooling aliases: `vim` → nvim, `cat` → bat, `ls` → eza, `lg` → lazygit
   - Kubernetes shortcuts (`k`, `kp`, `kc`)
-  - Gentoo and PipeWire volume helpers
+  - PipeWire volume helper
 
 ### `config/sets/basic/fish/functions.fish` - Fish Functions
 - **Deployed to**: `~/.config/fish/conf.d/functions.fish` (symlinked)
@@ -323,7 +340,7 @@ The `basic` set is deployed by default; see [Config Sets & `make picky`](#config
 - **Deployed to**: `~/.tmux/scripts/` (`.sh` symlinked, `status.conf` copied)
 - **Purpose**: Render the status bar and power the Bluetooth menu
 - **Features**:
-  - `status.sh`: renders gadgets (WLAN, Bluetooth, battery, CPU, memory, temperature, disk) cross-platform (macOS + Linux)
+  - `status.sh`: renders gadgets (WLAN, Bluetooth, battery, CPU, memory, temperature, disk) cross-platform (macOS + Linux), plus emerge progress on Gentoo (needs read access to `/var/log/emerge.log`, i.e. the `portage` group)
   - `status.conf`: lists the enabled gadgets and their order — comment out a line to disable a gadget (copied per-machine so local edits stick)
   - `bluetooth-menu.sh`: interactive Bluetooth device menu
 

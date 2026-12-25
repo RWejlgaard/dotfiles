@@ -1,0 +1,57 @@
+#!/bin/bash
+set -euo pipefail
+
+# What's left to do after gentoo-upgrade: merge config files, rebuild against
+# replaced libraries, check for security advisories, and say if a reboot is due.
+
+# shellcheck source=config/sets/gentoo/lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+failed=0
+step() {
+    echo
+    echo "==> $1"
+    shift
+    "$@" || { echo "Warning: '$*' failed" >&2; failed=1; }
+}
+
+step "Config file updates" sudo dispatch-conf
+step "Preserved libraries" emerge_awake -av @preserved-rebuild
+
+echo
+echo "==> Security advisories"
+# Exits 6 if affected, having listed the advisories
+glsa-check -t affected || failed=1
+
+# Packages merged since boot whose old version is still in use until a reboot
+merged_since_boot() {
+    sudo awk -v boot="$(awk '/^btime/ { print $2 }' /proc/stat)" '
+        $2 == ":::" && $3 == "completed" && $1 + 0 > boot + 0 &&
+        $8 ~ /^(sys-libs\/glibc|sys-apps\/(systemd|dbus)|sys-kernel\/linux-firmware|sys-firmware\/intel-microcode)-[0-9]/ {
+            print $8
+        }' /var/log/emerge.log | sort -u
+}
+
+reasons=()
+if esp_mounted; then
+    next=$(image_version "$ESP/vmlinuz.efi")
+    if [[ -n $next && $next != "$RUNNING" ]]; then
+        reasons+=("kernel $next is installed, $RUNNING is running")
+    fi
+else
+    echo "Warning: $ESP is not mounted, can't check for a new kernel" >&2
+    failed=1
+fi
+while IFS= read -r pkg; do
+    [[ -n $pkg ]] && reasons+=("$pkg was merged since boot")
+done < <(merged_since_boot)
+
+echo
+if ((${#reasons[@]})); then
+    echo "==> Reboot needed:"
+    printf '    %s\n' "${reasons[@]}"
+else
+    echo "==> No reboot needed"
+fi
+
+exit "$failed"

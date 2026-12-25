@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+
+# Show pending @world updates and how long they should take. The tree itself is
+# synced once a day by gentoo-sync.timer.
+
+sudo emerge -vuDNp @world | genlop -p
