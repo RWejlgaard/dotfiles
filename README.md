@@ -106,6 +106,7 @@ install-scripts/            # Numbered setup scripts run by the Makefile
   pick-sets.sh               # the dialog checklist; takes set names to skip it
 tests/                      # Dockerfiles used by CI to test installs per distro
   check-desktop-intents.sh   # Fails CI if a desktop set falls behind the others
+  test-gentoo-scripts.sh     # Tests gentoo-clean and gentoo-check-update with a fake emerge
 ```
 
 ## Config Sets & `make picky`
@@ -466,6 +467,7 @@ When you submit a pull request, the following automated checks run:
   - Alpine Linux
   - Arch Linux
   - Fedora
+  - Gentoo (also enables the `gentoo` set, and installs twice to check that nothing gets rebuilt)
   - Ubuntu
   - macOS
 
@@ -475,7 +477,7 @@ When you submit a pull request, the following automated checks run:
 
 - **Build Verification**: The GitHub Action (`pr-test.yml`) verifies that the dotfiles can be successfully built on each supported platform, and that the install actually landed (symlinks in place, fish functions loaded) — not just that the install command exited 0
 
-- **Lint & Consistency**: `shellcheck` over every shell script in the repo, a `fish --no-execute` parse of every fish script, and `tests/check-desktop-intents.sh` to catch the `gnome`/`kde`/`xfce` sets drifting apart (see [Desktop intents](#desktop-intents))
+- **Lint & Consistency**: `shellcheck` over every shell script in the repo, a `fish --no-execute` parse of every fish script, and `tests/check-desktop-intents.sh` to catch the `gnome`/`kde`/`xfce` sets drifting apart (see [Desktop intents](#desktop-intents)), and `tests/test-gentoo-scripts.sh`
 
 ### Workflow Details
 

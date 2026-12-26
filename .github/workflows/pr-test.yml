@@ -21,6 +21,9 @@ jobs:
       - name: Desktop intent coverage
         run: bash tests/check-desktop-intents.sh
 
+      - name: Gentoo script tests
+        run: bash tests/test-gentoo-scripts.sh
+
       - name: Fish syntax check
         run: |
           sudo apt-get update && sudo apt-get install -y fish
@@ -30,11 +33,14 @@ jobs:
 
   test:
     strategy:
+      # one distro's flaky mirror shouldn't cancel the others
+      fail-fast: false
       matrix:
         distro:
           - alpine
           - archlinux
           - fedora
+          - gentoo
           - ubuntu
     runs-on: ubuntu-latest
     steps:

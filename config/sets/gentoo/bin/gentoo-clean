@@ -9,17 +9,19 @@ set -euo pipefail
 # shellcheck source=config/sets/gentoo/lib/common.sh
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
 
+PKG_DB=${GENTOO_PKG_DB:-/var/db/pkg} # overridable for testing
+
 # Installed sys-kernel packages owning the modules or sources of kernel $1
 owners() {
     local contents pkg
-    for contents in /var/db/pkg/sys-kernel/*/CONTENTS; do
+    for contents in "$PKG_DB"/sys-kernel/*/CONTENTS; do
         [[ -f $contents ]] || continue
         if awk -v v="$1" '
             $2 == "/lib/modules/" v || $2 == "/usr/lib/modules/" v ||
             $2 == "/usr/src/linux-" v { found = 1; exit }
             END { exit !found }' "$contents"; then
             pkg=${contents%/CONTENTS}
-            echo "${pkg#/var/db/pkg/}"
+            echo "${pkg#"$PKG_DB"/}"
         fi
     done
 }

@@ -1,0 +1,35 @@
+FROM gentoo/portage:latest AS portage
+
+FROM gentoo/stage3:amd64-systemd
+
+COPY --from=portage /var/db/repos/gentoo /var/db/repos/gentoo
+
+# Use Gentoo's prebuilt packages where there are any with the right USE flags,
+# so only a few small ones are compiled. The sandboxes need privileges that
+# `docker build` doesn't have.
+RUN printf '%s\n' \
+    'FEATURES="getbinpkg -ipc-sandbox -mount-sandbox -network-sandbox -pid-sandbox -sandbox -usersandbox"' \
+    'EMERGE_DEFAULT_OPTS="--binpkg-respect-use=y --jobs=4 --quiet-build=y"' \
+    >> /etc/portage/make.conf
+
+RUN emerge app-admin/sudo
+
+COPY . /workspace
+
+WORKDIR /workspace
+
+RUN bash install-scripts/pick-sets.sh basic gentoo && make full-install
+
+# Verify the install actually landed, not just that `make` exited 0.
+RUN test -L /root/.config/nvim/init.lua \
+ && test -L /root/.config/fish/conf.d/aliases.fish \
+ && fish -c 'functions -q gitissue' \
+ && fish -c 'functions -q fisher' \
+ && test -L /root/.local/bin/gentoo-update \
+ && test -x /etc/kernel/install.d/95-efi-copy.install \
+ && id -nG root | grep -qw portage
+
+# A second run must not rebuild what the first one installed.
+RUN before=$(grep -c '::: completed emerge' /var/log/emerge.log) \
+ && make full-install \
+ && test "$before" -eq "$(grep -c '::: completed emerge' /var/log/emerge.log)"
