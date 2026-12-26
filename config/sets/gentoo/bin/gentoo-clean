@@ -2,8 +2,9 @@
 set -euo pipefail
 
 # emerge --depclean, but refuse if it would remove a kernel that is running or
-# that a boot entry on the EFI partition still needs. Extra arguments go to
-# emerge, e.g. gentoo-clean --exclude sys-kernel/gentoo-kernel
+# that a boot entry on the EFI partition still needs. If all that's in the way
+# is a fallback older than the running kernel, offer to remove the fallback.
+# Extra arguments go to emerge, e.g. gentoo-clean --exclude sys-kernel/gentoo-kernel
 
 # shellcheck source=config/sets/gentoo/lib/common.sh
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
@@ -25,11 +26,16 @@ owners() {
 
 esp_mounted || die "$ESP is not mounted, so I can't tell which kernels the boot entries need."
 
+# Is version $1 older than $2?
+older() { [[ $1 != "$2" && $(printf '%s\n' "$1" "$2" | sort -V | head -n1) == "$1" ]]; }
+
 declare -A needed=(["$RUNNING"]="running now")
+declare -A on_esp=()
 for f in vmlinuz.efi vmlinuz-old.efi; do
     sudo test -e "$ESP/$f" || continue
     version=$(image_version "$ESP/$f")
     [[ -n $version ]] || die "can't read the kernel version of $ESP/$f."
+    on_esp[$f]=$version
     needed[$version]="${needed[$version]:+${needed[$version]}, }$f"
 done
 
@@ -48,18 +54,44 @@ fi
 selected=$(sed -n 's/^All selected packages: //p' <<<"$plan")
 [[ -n $selected ]] || die "couldn't find the package list in emerge's output."
 
-blocked=0
+default=${on_esp[vmlinuz.efi]:-}
+fallback=${on_esp[vmlinuz-old.efi]:-}
+
+blocked=()          # packages that have to stay whatever the answer below is
+blocked_fallback=() # packages only the fallback boot entry needs
 for version in "${!needed[@]}"; do
     while IFS= read -r pkg; do
-        if [[ -n $pkg && " $selected " == *" =$pkg "* ]]; then
-            echo "Refusing: $pkg is still needed (${needed[$version]})." >&2
-            blocked=1
+        [[ -n $pkg && " $selected " == *" =$pkg "* ]] || continue
+        # The running kernel has proven it boots. If it's also the default entry,
+        # the machine can do without an older fallback.
+        if [[ $version == "$fallback" && $default == "$RUNNING" ]] && older "$version" "$RUNNING"; then
+            blocked_fallback+=("$pkg")
+        else
+            blocked+=("$pkg is still needed (${needed[$version]})")
         fi
     done < <(owners "$version")
 done
-if ((blocked)); then
-    echo "Boot the new kernel and let the next upgrade replace the fallback, or keep" >&2
-    echo "the kernel and clean the rest with --exclude <package>." >&2
+
+if ((${#blocked[@]} == 0 && ${#blocked_fallback[@]})); then
+    echo "The fallback boot entry still uses $fallback, but you're running the newer $RUNNING."
+    echo "Without it there's no older kernel to boot until the next kernel update adds one."
+    if confirm "Remove the $fallback fallback from $ESP?"; then
+        # Kernel first: an initramfs without a kernel is harmless
+        sudo rm -f -- "$ESP/vmlinuz-old.efi"
+        sudo rm -f -- "$ESP/initramfs-old.img"
+        sudo sync -f "$ESP"
+        echo "Removed the $fallback fallback."
+        blocked_fallback=()
+    fi
+fi
+
+for pkg in "${blocked_fallback[@]}"; do
+    blocked+=("$pkg is still needed (${needed[$fallback]})")
+done
+if ((${#blocked[@]})); then
+    printf 'Refusing: %s.\n' "${blocked[@]}" >&2
+    echo "Boot the new kernel and run this again, or keep the kernel and clean the rest" >&2
+    echo "with --exclude <package>." >&2
     exit 1
 fi
 

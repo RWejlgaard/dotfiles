@@ -3,6 +3,8 @@ set -euo pipefail
 
 # Sets up the parts of the Gentoo set that live outside $HOME:
 #   - the tools the gentoo-* commands need
+#   - membership of the portage group, so the tmux emerge gadget can read
+#     /var/log/emerge.log
 #   - gentoo-sync.timer, which syncs the repositories once a day
 #   - 95-efi-copy.install in /etc/kernel/install.d, where kernel-install runs it
 #     for every kernel added or removed. It copies the new kernel and initramfs
@@ -24,6 +26,17 @@ command -v genlop >/dev/null 2>&1 || missing+=(app-portage/genlop)
 if [ "${#missing[@]}" -gt 0 ]; then
     sudo emerge --noreplace "${missing[@]}" ||
         echo "Warning: couldn't install ${missing[*]}; some gentoo-* commands won't work." >&2
+fi
+
+# id with a name reads the group database, so this doesn't repeat itself when
+# the current session predates the change.
+user=$(id -un)
+if ! id -nG "$user" | grep -qw portage; then
+    if sudo usermod -aG portage "$user"; then
+        echo "Added $user to the portage group; log in again and restart tmux for it to take effect."
+    else
+        echo "Warning: couldn't add $user to the portage group; the tmux emerge gadget won't show." >&2
+    fi
 fi
 
 # Everything below is a root-owned copy rather than a symlink: it runs as root,

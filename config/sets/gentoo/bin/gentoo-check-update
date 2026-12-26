@@ -4,4 +4,26 @@ set -euo pipefail
 # Show pending @world updates and how long they should take. The tree itself is
 # synced once a day by gentoo-sync.timer.
 
-sudo emerge -vuDNp @world | genlop -p
+# shellcheck source=config/sets/gentoo/lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+# --quiet=n and --color=n in case EMERGE_DEFAULT_OPTS says otherwise
+if ! plan=$(sudo emerge -vuDNp --quiet=n --color=n @world 2>&1); then
+    printf '%s\n' "$plan" >&2
+    die "emerge --pretend failed."
+fi
+
+if grep -qE '^\[(ebuild|binary) ' <<<"$plan"; then
+    genlop -p <<<"$plan"
+else
+    echo "System is up to date."
+fi
+
+# Updates emerge left out because something installed needs the old version.
+# They're listed as a bare category/name:slot under a warning.
+skipped=$(awk '
+    /updates\/rebuilds have been skipped/ { on = 1; next }
+    on && /^[a-z0-9-]+\/[^[:space:]]+:[^[:space:]]+$/ { print "  " $0 }' <<<"$plan" | sort -u)
+if [[ -n $skipped ]]; then
+    printf '\nHeld back by dependency conflicts:\n%s\n' "$skipped"
+fi
