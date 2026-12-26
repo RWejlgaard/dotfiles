@@ -136,15 +136,16 @@ Config files are grouped into **sets** under `config/sets/<name>/`:
 
   It also enables `gentoo-sync.timer`, which runs `emerge --sync` once a day
   (and waits if an emerge is running), installs `fzf`, `portage-utils`,
-  `gentoolkit` and `genlop` if they're missing, and links these commands to
-  `~/.local/bin`:
+  `gentoolkit` and `genlop` if they're missing, adds you to the `portage`
+  group so the tmux emerge gadget can read `/var/log/emerge.log` (log in again
+  and restart tmux afterwards), and links these commands to `~/.local/bin`:
 
   | Command | What it does |
   | --- | --- |
-  | `gentoo-check-update` | Pending `@world` updates and how long they'll take |
-  | `gentoo-upgrade` | Checks `/boot/efi`, disk space, AC power and unread news, then upgrades `@world` without letting the laptop sleep |
+  | `gentoo-check-update` | Pending `@world` updates and how long they'll take, or that the system is up to date |
+  | `gentoo-update` | Checks `/boot/efi`, disk space, AC power and unread news, then upgrades `@world` without letting the laptop sleep |
   | `gentoo-post` | `dispatch-conf`, `@preserved-rebuild`, `glsa-check`, and whether to reboot |
-  | `gentoo-clean` | `emerge --depclean`, but refuses to remove the running kernel or one a boot entry needs |
+  | `gentoo-clean` | `emerge --depclean`, but refuses to remove the running kernel or one a boot entry needs. Offers to remove the fallback kernel from `/boot/efi` once you are running a newer one |
   | `gentoo-pick [query]` | Fuzzy package picker with a USE flag preview, Enter installs |
   | `gentoo-package-use <file>` | Edits a `package.use` file with `sudoedit` |
 - **`kde`** — sets the KDE Plasma keyboard repeat rate to 50/s with a 250ms

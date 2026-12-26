@@ -43,7 +43,7 @@ fi
 if [ -f /etc/arch-release ]; then
     # install yay
     if ! command -v yay >/dev/null 2>&1 && [ "$EUID" -ne 0 ]; then
-        sudo pacman -S --noconfirm base-devel
+        sudo pacman -S --needed --noconfirm base-devel
         rm -rf yay
         git clone https://aur.archlinux.org/yay.git
         cd yay
@@ -53,11 +53,11 @@ if [ -f /etc/arch-release ]; then
     fi
 
     # install packages
-    sudo pacman -S --noconfirm "${PACKAGES[@]}"
+    sudo pacman -S --needed --noconfirm "${PACKAGES[@]}"
 
     # cronie provides the cron daemon + crontab, needed for the hourly
     # pacman sync job set up in 07-last-touches.sh
-    sudo pacman -S --noconfirm cronie
+    sudo pacman -S --needed --noconfirm cronie
 fi
 
 # if debian or ubuntu install
@@ -103,5 +103,6 @@ if [ -f /etc/gentoo-release ]; then
     # not in the main Gentoo repo
     exclude lazygit
 
-    sudo emerge "${PACKAGES[@]}"
+    # without --noreplace, emerge rebuilds packages that are already installed
+    sudo emerge --noreplace "${PACKAGES[@]}"
 fi
