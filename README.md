@@ -6,7 +6,7 @@ A comprehensive dotfiles setup for a modern development environment featuring Ne
 
 - **Neovim**: Fully configured with LSP, autocompletion, Git integration, and modern plugins (managed by lazy.nvim)
 - **Fish Shell**: Lightweight `simple.fish` prompt, cross-machine history sync, aliases, and productivity functions
-- **Tmux**: Custom keybindings, mouse support, and a modular status bar with toggleable gadgets
+- **Tmux**: Custom keybindings, mouse support, and a clickable status bar from [tmux-gadgets](https://github.com/RWejlgaard/tmux-gadgets)
 - **Cross-platform**: Supports macOS, Linux (Arch, Debian/Ubuntu, Alpine, Fedora/RHEL, Gentoo), and FreeBSD
 - **Config Sets**: Pick and choose which groups of config get deployed via the interactive checklist a bare `make` opens
 - **Automated Setup**: One-command installation via Makefile
@@ -55,9 +55,7 @@ config/
       fish/functions.fish         # Shell functions (deployed to conf.d/)
       fish/envvars.fish           # Environment variables (copied, per-machine)
       tmux/tmux.conf              # Tmux configuration
-      tmux/scripts/status.sh      # Modular status bar renderer
-      tmux/scripts/status.conf    # Status gadget list (copied, per-machine)
-      tmux/scripts/bluetooth-menu.sh  # Bluetooth popup menu
+      tmux/gadgets.conf           # Status bar gadget list (copied, per-machine)
     git/                           # Git config, aliases, global gitignore, Delta
       description
       manifest
@@ -334,17 +332,18 @@ The `basic` set is deployed by default; see [Config Sets & `make picky`](#config
   - Alt-based keybindings for panes, windows, and resizing
   - Mouse support enabled
   - Truecolor passthrough
-  - Modular status bar driven by `status.sh`
-  - Bluetooth popup menu bound to `prefix + b`
-  - Plugin management with TPM (tpm, tmux-better-mouse-mode)
+  - Status bar gadgets from the tmux-gadgets plugin
+  - Bluetooth menu bound to `prefix + b`
+  - Plugin management with TPM (tpm, tmux-better-mouse-mode, tmux-gadgets)
 
-### `config/sets/basic/tmux/scripts/` - Tmux Status Scripts
-- **Deployed to**: `~/.tmux/scripts/` (`.sh` symlinked, `status.conf` copied)
-- **Purpose**: Render the status bar and power the Bluetooth menu
+### `config/sets/basic/tmux/gadgets.conf` - Tmux Status Bar Gadgets
+- **Deployed to**: `~/.config/tmux-gadgets/gadgets.conf` (copied, not symlinked)
+- **Purpose**: Lists which [tmux-gadgets](https://github.com/RWejlgaard/tmux-gadgets) are on the status bar, and their order
 - **Features**:
-  - `status.sh`: renders gadgets (WLAN, Bluetooth, battery, CPU, memory, temperature, disk) cross-platform (macOS + Linux), plus emerge progress on Gentoo (needs read access to `/var/log/emerge.log`, i.e. the `portage` group)
-  - `status.conf`: lists the enabled gadgets and their order — comment out a line to disable a gadget (copied per-machine so local edits stick)
-  - `bluetooth-menu.sh`: interactive Bluetooth device menu
+  - Click a gadget to open its menu, or select one with `prefix + g`
+  - Comment out a line to disable a gadget, or use the `SETTINGS` gadget that shows up after `prefix + g`
+  - The emerge gadget only shows on Gentoo, and needs read access to `/var/log/emerge.log`, i.e. the `portage` group
+- **Note**: Only copied if it doesn't already exist, so local customizations are preserved
 
 ## Installation Process
 
@@ -368,7 +367,7 @@ via `make picky`) by walking its `manifest`:
 - Symlinks most files into place, so edits to the live config flow straight
   back to the repo
 - Copies (rather than symlinks) per-machine files like `envvars.fish` and
-  `status.conf`, and only if they don't already exist
+  `gadgets.conf`, and only if they don't already exist
 
 ### 3. Fisher Installation (`03-fisher-install.fish`)
 Installs Fisher, the Fish shell plugin manager
@@ -381,7 +380,7 @@ Installs Fish plugins:
 ### 5. Tmux Plugins (`05-tmux-plugins.fish`)
 Sets up Tmux plugin management:
 - Installs TPM (Tmux Plugin Manager) if missing
-- Installs/updates configured plugins (tmux-better-mouse-mode)
+- Installs/updates configured plugins (tmux-better-mouse-mode, tmux-gadgets)
 
 ### 6. Neovim Setup (`06-vim-setup.fish`)
 With lazy.nvim no manual bootstrapping is required — plugins and LSP servers
@@ -418,9 +417,8 @@ If you prefer manual installation or want to customize the process:
 
    # Tmux
    ln -sf "$PWD/config/sets/basic/tmux/tmux.conf" ~/.tmux.conf
-   mkdir -p ~/.tmux/scripts
-   ln -sf "$PWD"/config/sets/basic/tmux/scripts/*.sh ~/.tmux/scripts/
-   cp "$PWD/config/sets/basic/tmux/scripts/status.conf" ~/.tmux/scripts/
+   mkdir -p ~/.config/tmux-gadgets
+   cp "$PWD/config/sets/basic/tmux/gadgets.conf" ~/.config/tmux-gadgets/
    ```
 3. **Run individual scripts**: Execute scripts in `install-scripts/` directory in order
 
@@ -445,7 +443,7 @@ All configuration files are designed to be easily customizable:
 - **Add Fish functions**: Edit `config/sets/basic/fish/functions.fish`
 - **Modify Neovim plugins**: Edit `config/sets/basic/vim/init.lua`
 - **Change Tmux keybindings**: Edit `config/sets/basic/tmux/tmux.conf`
-- **Toggle status bar gadgets**: Edit `~/.tmux/scripts/status.conf`
+- **Toggle status bar gadgets**: Press `prefix + g` and open `SETTINGS`, or edit `~/.config/tmux-gadgets/gadgets.conf`
 - **Add environment variables**: Edit `~/.config/fish/conf.d/envvars.fish`
 
 ## Troubleshooting

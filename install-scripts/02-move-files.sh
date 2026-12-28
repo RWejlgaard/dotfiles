@@ -21,7 +21,7 @@ link() {
 }
 
 # Copy SRC -> DEST only if DEST doesn't already exist yet, so per-machine
-# customizations (e.g. envvars.fish, status.conf) survive re-runs.
+# customizations (e.g. envvars.fish, gadgets.conf) survive re-runs.
 copy_if_missing() {
     local src="$1" dest="$2"
     mkdir -p "$(dirname "$dest")"

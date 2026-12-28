@@ -22,5 +22,4 @@ link       fish/aliases.fish         ~/.config/fish/conf.d/aliases.fish
 link       fish/functions.fish       ~/.config/fish/conf.d/functions.fish
 copy       fish/envvars.fish         ~/.config/fish/conf.d/envvars.fish
 link       tmux/tmux.conf            ~/.tmux.conf
-copy       tmux/scripts/status.conf  ~/.tmux/scripts/status.conf
-link-glob  tmux/scripts/*.sh         ~/.tmux/scripts/
+copy       tmux/gadgets.conf         ~/.config/tmux-gadgets/gadgets.conf
